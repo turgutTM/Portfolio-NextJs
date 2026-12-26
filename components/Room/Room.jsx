@@ -1,17 +1,17 @@
 "use client";
 import { useEffect, useRef, useState, useCallback } from "react";
-import { Syne, Manrope } from "next/font/google";
+import { FONTS } from "./fonts";
 import s from "./Room.module.css";
-import { I, SK, PJ, META, BOOK_COLORS } from "./content";
-
-const syne = Syne({ subsets: ["latin", "latin-ext"], weight: ["700", "800"], variable: "--font-syne" });
-const manrope = Manrope({ subsets: ["latin", "latin-ext"], weight: ["400", "500", "700", "800"], variable: "--font-manrope" });
+import { I, SK, PJ, META, APPS, BOOK_COLORS } from "./content";
 
 const NP = META.length;
-const HOTS = ["about", "skills", "projects", "contact", "pixel", "lamp", "globe"];
+const HOTS = ["cole", "pabito", "about", "skills", "projects", "contact", "pixel", "lamp", "globe"];
+const indexOf = (key) => META.findIndex((m) => m.key === key);
 const pad = (n) => String(n).padStart(2, "0");
 
 const Arrow = () => (<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4"><path d="M7 17L17 7M8 7h9v9" /></svg>);
+const Apple = () => (<svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.4 12.7c0-2.2 1.8-3.3 1.9-3.4-1-1.5-2.6-1.7-3.2-1.7-1.4-.1-2.7.8-3.4.8s-1.8-.8-2.9-.8c-1.5 0-2.9.9-3.7 2.2-1.6 2.7-.4 6.8 1.1 9 .8 1.1 1.7 2.3 2.9 2.3 1.1 0 1.6-.8 3-.8s1.8.8 3 .7c1.2 0 2-1.1 2.8-2.2.9-1.3 1.2-2.5 1.2-2.6-.1 0-2.7-1-2.7-3.5zM14.2 6.2c.6-.8 1-1.8.9-2.8-.9 0-2 .6-2.6 1.3-.6.7-1.1 1.7-.9 2.7 1 .1 2-.5 2.6-1.2z" /></svg>);
+const Play = () => (<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.2v13.6L19 12z" /></svg>);
 const Left = () => (<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4"><path d="M15 18l-6-6 6-6" /></svg>);
 const Right = () => (<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4"><path d="M9 18l6-6-6-6" /></svg>);
 const Sun = () => (<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><circle cx="12" cy="12" r="4.5" /><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" /></svg>);
@@ -26,6 +26,8 @@ export default function Room() {
   const [skill, setSkill] = useState(0);
   const [ready, setReady] = useState(false);
   const [sceneOn, setSceneOn] = useState(false);
+  const [load, setLoad] = useState(0);
+  const [shot, setShot] = useState({ cole: -1, pabito: 0 });   // -1: the gameplay video
 
   const canvasRef = useRef(null);
   const tipRef = useRef(null);
@@ -38,8 +40,8 @@ export default function Room() {
   const t = I[lang];
 
   const activate = useCallback((k) => {
-    if (k === "lamp") return sceneRef.current?.toggleLamp();
-    if (k === "pixel") { setProj(1); setFocus("projects"); return; }
+    if (k === "lamp") return sceneRef.current?.play("lamp");
+    if (k === "pixel") { setProj(indexOf("pixel")); setFocus("projects"); return; }
     setFocus(k);
   }, []);
 
@@ -57,12 +59,13 @@ export default function Room() {
     import("./RoomScene").then(({ createRoomScene }) => {
       if (cancelled || !canvasRef.current) return;
       api = createRoomScene(canvasRef.current, {
-        fonts: { display: syne.style.fontFamily, body: manrope.style.fontFamily },
+        fonts: FONTS,
         hotEls: () => hotRefs.current,
         tip: tipRef.current,
         label: (k) => (k.startsWith("book:") ? SK[langRef.current][+k.slice(5)][0] : I[langRef.current].tips[k]),
         onActivate: (k) => activate(k),
         onBook: (i) => { setSkill(i); setFocus("skills"); },
+        onProgress: (p) => setLoad((v) => Math.max(v, p)),
         onReady: () => setReady(true),
       });
       if (!api) { setReady(true); return; } // no WebGL: the panels still work
@@ -78,6 +81,8 @@ export default function Room() {
   useEffect(() => { sceneRef.current?.setLang(lang); document.documentElement.lang = lang; }, [lang, sceneOn]);
   useEffect(() => { sceneRef.current?.setMode(mode); }, [mode, sceneOn]);
   useEffect(() => { sceneRef.current?.setFocus(focus); }, [focus, sceneOn]);
+
+  useEffect(() => { sceneRef.current?.setShot("cole", shot.cole); sceneRef.current?.setShot("pabito", shot.pabito); }, [shot, sceneOn]);
 
   /* keyboard */
   useEffect(() => {
@@ -132,10 +137,42 @@ export default function Room() {
         <p className={s.skdesc}>{SK[lang][skill][1]}</p>
       </>
     );
+    if (APPS[focus]) {
+      const a = APPS[focus], i = indexOf(focus), m = META[i], p = PJ[lang][i];
+      return (
+        <div className={s.app} data-app={focus}>
+          <img className={s.logo} src={a.logo} alt="" />
+          <h2>{p[0]}</h2>
+          <div className={s.short}>{p[1]}</div>
+          <p className={s.sub}>{p[2]}</p>
+          <div className={s.btns}>
+            <a className={s.btn} href={m.link} target="_blank" rel="noopener noreferrer"><Apple />{t.store}</a>
+            <button className={`${s.btn} ${s.line}`} onClick={() => { setProj(i); setFocus("projects"); }}>{t.allProjects}</button>
+          </div>
+          <div className={s.shots}>
+            {a.video && <button className={shot[focus] === -1 ? s.on : undefined} aria-label={t.play} onClick={() => setShot((v) => ({ ...v, [focus]: -1 }))}><img src={a.shots[0]} alt="" /><i><Play /></i></button>}
+            {a.shots.map((u, n) => (n === 0 && a.video ? null : (
+              <button key={u} className={shot[focus] === n ? s.on : undefined} aria-label={`${p[0]} ${n + 1}`} onClick={() => setShot((v) => ({ ...v, [focus]: n }))}><img src={u} alt="" /></button>
+            )))}
+          </div>
+          {sceneOn && <div className={s.cap}>{t[`${focus}Shots`]}</div>}
+          <dl className={s.feats}>{a[lang].map(([k, v]) => (<div key={k}><dt>{k}</dt><dd>{v}</dd></div>))}</dl>
+          <div className={s.tags}>{m.tags.map((x) => <span key={x}>{x}</span>)}</div>
+        </div>
+      );
+    }
+    if (focus === "globe") return (
+      <>
+        <span className={s.status}><i />{t.status}</span>
+        <h2>{t.pin}</h2>
+        <p className={s.sub}>{t.globeText}</p>
+        <div className={s.btns}><button className={s.btn} onClick={() => setFocus("contact")}>{t.getInTouch}</button></div>
+      </>
+    );
     if (focus === "projects") {
       const m = META[proj], p = PJ[lang][proj];
       const href = m.uc ? m.repo : m.link || m.repo;
-      const label = m.uc ? t.ghInstead : m.link ? t.live : t.repo;
+      const label = m.store ? t.store : m.uc ? t.ghInstead : m.link ? t.live : t.repo;
       return (
         <>
           <div className={s.pnav}>
@@ -150,7 +187,10 @@ export default function Room() {
           <div className={s.short}>{p[1]}</div>
           <p className={s.sub}>{p[2]}</p>
           <div className={s.tags}>{m.tags.map((x) => <span key={x}>{x}</span>)}</div>
-          <div className={s.btns}><a className={s.btn} href={href} target="_blank" rel="noopener noreferrer">{label}<Arrow /></a></div>
+          <div className={s.btns}>
+            <a className={s.btn} href={href} target="_blank" rel="noopener noreferrer">{m.store && <Apple />}{label}{!m.store && <Arrow />}</a>
+            {APPS[m.key] && <button className={`${s.btn} ${s.line}`} onClick={() => setFocus(m.key)}>{t.inRoom}</button>}
+          </div>
           <div className={s.dots}>
             {META.map((_, i) => (
               <button key={i} className={i === proj ? s.on : undefined} aria-label={PJ[lang][i][0]} onClick={() => setProj(i)} />
@@ -159,16 +199,6 @@ export default function Room() {
         </>
       );
     }
-    if (focus === "globe") return (
-      <>
-        <span className={s.status}><i />{t.status}</span>
-        <h2>{t.pin}</h2>
-        <p className={s.sub}>{t.globeText}</p>
-        <div className={s.btns}>
-          <button className={s.btn} onClick={() => setFocus("contact")}>{t.getInTouch}</button>
-        </div>
-      </>
-    );
     if (focus === "contact") return (
       <>
         <h2>{t.contactTitle}</h2>
@@ -185,8 +215,8 @@ export default function Room() {
   };
 
   return (
-    <div className={`${s.root} ${syne.variable} ${manrope.variable}`} data-mode={mode} data-focused={focus ? "true" : "false"}>
-      <div className={`${s.loader} ${ready ? s.gone : ""}`}>TUGU.</div>
+    <div className={s.root} style={{ "--font-syne": FONTS.display, "--font-manrope": FONTS.body }} data-mode={mode} data-focused={focus ? "true" : "false"}>
+      <div className={`${s.loader} ${ready ? s.gone : ""}`}><div>TUGU.<i><b style={{ transform: `scaleX(${load})` }} /></i></div></div>
       <canvas ref={canvasRef} className={s.gl} aria-label="A 3D room. Use the buttons to explore." />
       <div ref={tipRef} className={s.tip} />
 
@@ -208,12 +238,12 @@ export default function Room() {
         </div>
 
         {sceneOn && HOTS.map((k) => (
-          <button key={k} ref={(el) => { hotRefs.current[k] = el; }} className={s.hot} onClick={() => activate(k)}>
+          <button key={k} ref={(el) => { hotRefs.current[k] = el; }} className={s.hot} data-k={k} onClick={() => activate(k)}>
             <span className={s.d} /><span className={s.l}>{t.tips[k]}</span>
           </button>
         ))}
 
-        <div className={s.hint}>{t.hint}</div>
+        {sceneOn && <div className={s.hint}>{t.hint}</div>}
 
         <aside className={s.panel} aria-live="polite">
           <button className={s.back} onClick={() => setFocus(null)}><Left /><span>{t.back}</span></button>

@@ -54,14 +54,27 @@
 }
 
 /* hotspots (positioned every frame by the scene) */
-.hot { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); border: 0; background: none; padding: 0; cursor: pointer; display: flex; transition: opacity .3s; }
+.hot { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); border: 0; background: none; padding: 0; cursor: pointer; display: flex; align-items: center; gap: 8px; transition: opacity .3s; }
 .d { width: 16px; height: 16px; border-radius: 50%; background: var(--accent); border: 3px solid #fff; animation: ping 2.2s infinite; flex: none; }
 .l { font-weight: 800; font-size: 13px; padding: 6px 11px; border-radius: 999px; background: var(--glass); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-  border: 1px solid rgba(var(--ink-rgb), .12); white-space: nowrap; opacity: 0; transform: translate(-4px, -50%); transition: opacity .2s, transform .2s;
-  /* sits outside the button's box so the hidden label never steals hover from objects behind it */
-  position: absolute; left: calc(100% + 8px); top: 50%; pointer-events: none; }
-.hot:hover .l, .hot:focus-visible .l, .hot[data-lit="1"] .l { opacity: 1; transform: translateY(-50%); }
-@media (hover: none) { .l { opacity: 1; transform: translateY(-50%); pointer-events: auto; } }
+  border: 1px solid rgba(var(--ink-rgb), .12); white-space: nowrap; opacity: 0; transform: translateX(-4px); transition: opacity .2s, transform .2s; }
+.hot:hover .l, .hot:focus-visible .l, .hot[data-lit="1"] .l { opacity: 1; transform: none; }
+@media (hover: none) { .l { opacity: 1; transform: none; } }
+.hot[data-k="cole"] .d { background: #ff5a1f; animation-name: pingCole; }
+.hot[data-k="pabito"] .d { background: #ffa800; animation-name: pingPabito; }
+@keyframes pingCole { 0% { box-shadow: 0 0 0 0 #ff5a1f; } 70%, 100% { box-shadow: 0 0 0 9px transparent; } }
+@keyframes pingPabito { 0% { box-shadow: 0 0 0 0 #ffa800; } 70%, 100% { box-shadow: 0 0 0 9px transparent; } }
+/* small screens: names only on the two apps, the bottom bar covers the rest */
+@media (max-width: 899px) {
+  .hot .l { display: none; }
+  .hot[data-k="cole"] .l, .hot[data-k="pabito"] .l { display: block; }
+  .hot[data-k="pabito"] { flex-direction: row-reverse; transform: translate(calc(-100% + 8px), -50%); }
+  .hot[data-k="cole"] { transform: translate(-8px, -50%); }
+  .d { width: 12px; height: 12px; border-width: 2px; }
+  .hot[data-k="cole"] .d, .hot[data-k="pabito"] .d { width: 16px; height: 16px; border-width: 3px; }
+}
+.hot[data-k="cole"], .hot[data-k="pabito"] { z-index: 2; }
+@media (max-width: 480px) { .brand h1 { font-size: 30px; } }
 .root[data-focused="true"] .hot { opacity: 0; pointer-events: none; }
 
 .hint { position: absolute; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); font-size: 13px; font-weight: 700;
@@ -116,7 +129,30 @@
 .sklist button.on { color: var(--accent); padding-left: 8px; }
 .sklist button b { width: 10px; height: 10px; border-radius: 3px; flex: none; margin-left: 12px; border: 1px solid rgba(127, 127, 127, .4); }
 .skdesc { margin-top: 18px; line-height: 1.65; color: rgba(var(--ink-rgb), .7); font-size: 15px; min-height: 4.8em; }
-.mail { display: block; margin-top: 26px; font-family: var(--font-syne), sans-serif; font-weight: 700; font-size: clamp(19px, 2vw, 24px); letter-spacing: -.02em; text-decoration: none;
+
+/* the two apps with their own corner in the room */
+.app[data-app="cole"] { --accent: #ff5a1f; --on-accent: #180a04; }
+.app[data-app="pabito"] { --accent: #ffa800; --on-accent: #1d1200; }
+.app .short { color: rgba(var(--ink-rgb), .75); }
+.logo { display: block; height: 74px; width: auto; margin: 0 0 16px; }
+.app[data-app="cole"] .logo { filter: drop-shadow(0 2px 0 rgba(60, 16, 6, .85)); image-rendering: auto; }
+.shots { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; margin-top: 26px; }
+.shots button { position: relative; padding: 0; border: 0; border-radius: 12px; overflow: hidden; cursor: pointer; background: rgba(var(--ink-rgb), .1); outline: 2px solid transparent; outline-offset: 2px; transition: outline-color .2s, transform .2s; }
+.shots button:hover { transform: translateY(-2px); }
+.shots button.on { outline-color: var(--accent); }
+.shots img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.app[data-app="cole"] .shots button { aspect-ratio: 1.45; }
+.app[data-app="pabito"] .shots button { aspect-ratio: .62; }
+.app[data-app="pabito"] .shots img { object-position: top; }
+.shots i { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(10, 6, 14, .35); color: #fff; }
+.shots svg { width: 26px; height: 26px; }
+.cap { margin-top: 10px; font-size: 13px; font-weight: 700; color: rgba(var(--ink-rgb), .6); }
+.feats { margin: 24px 0 0; border-top: 1px solid rgba(var(--ink-rgb), .15); }
+.feats div { display: grid; grid-template-columns: 118px 1fr; gap: 12px; padding: 12px 0; border-bottom: 1px solid rgba(var(--ink-rgb), .12); }
+.feats dt { font-weight: 800; font-size: 15px; overflow-wrap: anywhere; }
+.feats dd { margin: 0; font-size: 15px; line-height: 1.5; color: rgba(var(--ink-rgb), .7); }
+
+.mail { display: block; margin-top: 26px; font-family: var(--font-syne), sans-serif; font-weight: 700; font-size: clamp(16px, 1.45vw, 20px); letter-spacing: -.02em; text-decoration: none;
   word-break: break-all; padding: 18px 20px; border-radius: 18px; background: var(--accent); color: var(--on-accent) !important; }
 .socials { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .socials a { height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid rgba(var(--ink-rgb), .2); display: inline-flex; align-items: center; font-weight: 800; font-size: 14px; text-decoration: none; }
@@ -128,6 +164,8 @@
 
 .loader { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; background: radial-gradient(ellipse 80% 70% at 55% 45%, var(--bg1), var(--bg2));
   font-family: var(--font-syne), sans-serif; font-weight: 800; font-size: 22px; transition: opacity .6s; }
+.loader i { display: block; width: 92px; height: 3px; margin: 14px auto 0; border-radius: 3px; background: rgba(var(--ink-rgb), .14); overflow: hidden; }
+.loader b { display: block; height: 100%; background: var(--accent); transform-origin: 0 50%; transition: transform .3s; }
 .loader.gone { opacity: 0; pointer-events: none; }
 
 @media (prefers-reduced-motion: reduce) {
